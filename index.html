@@ -35,6 +35,21 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
 .help{text-align:center;color:#9eabc2;font-size:12px;line-height:1.5}
 .status{text-align:center;min-height:24px;color:var(--gold);font-weight:800;letter-spacing:1px}
 @media(max-width:520px){.game{padding:9px}.hud{gap:5px}.fighter{padding:7px}.name{font-size:11px}.round{font-size:11px}.controls button{flex:1;min-width:0;padding:13px 7px}}
+.menu-btns{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.menu-btns button{width:100%}
+.menu-picks{margin-top:12px;font-size:12px;letter-spacing:1px;color:#9eabc2}
+.back-btn{background:#5bd9ff;box-shadow:0 4px 0 #187c9a;margin-top:14px}
+.opt-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.opt-row button{min-width:0;padding:10px 14px;background:#1c2942;color:#c2cce0;box-shadow:0 4px 0 #0b1220}
+.opt-row button.sel{background:var(--gold);color:#151923;box-shadow:0 4px 0 #a56d19}
+.pick-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.pick-card{background:#0d1626;border:2px solid #2a3a55;border-radius:14px;padding:10px;cursor:pointer;text-align:center}
+.pick-card.sel{border-color:var(--gold);box-shadow:0 0 0 2px #a56d19}
+.pick-card canvas{width:100%;height:auto;display:block}
+.pick-card .pname{font-weight:900;letter-spacing:1px;color:var(--gold);margin-top:6px}
+.pick-card .pline{font-size:12px;color:#c2cce0;line-height:1.4;margin-top:4px}
+.pick-card .ptag{font-size:10px;letter-spacing:2px;color:#8fa0b5}
+.set-label{font-size:12px;letter-spacing:2px;color:#9eabc2;margin-top:12px}
 /* v3.7 LOADING SCREEN — Peach City Games splash. Full-screen water-tower art, animated
    like a motion picture: slow Ken Burns zoom/pan, pulsing logo glow, light shimmer.
    Transform/opacity only, so it stays smooth on a low-end phone. Fades out shortly
@@ -66,13 +81,13 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
 <div class="game">
 <header><div><div class="sub">ARCADE FIGHTING GAME</div><h1>MONSTER BOXING</h1></div><button id="restartTop">↻ RESTART</button></header>
 <section class="hud">
- <div class="fighter"><div class="name">YOU · BRUISER</div><div class="hp"><div class="fill" id="playerHp"></div></div></div>
+ <div class="fighter"><div class="name" id="playerName">YOU · BRUISER</div><div class="hp"><div class="fill" id="playerHp"></div></div></div>
  <div class="round" id="roundLabel">ROUND 1</div>
- <div class="fighter right"><div class="name">CPU · SHADOW FANG</div><div class="hp"><div class="fill" id="enemyHp"></div></div></div>
+ <div class="fighter right"><div class="name" id="enemyName">CPU · SHADOW FANG</div><div class="hp"><div class="fill" id="enemyHp"></div></div></div>
 </section>
 <div class="arena">
  <canvas id="game" width="960" height="500" aria-label="Monster Boxing arena"></canvas>
- <div class="overlay" id="overlay"><div class="panel"><h2>MONSTER BOXING</h2><p>Step into the ring! Land punches, throw heavy hooks, and block the monster's attacks. First fighter to lose all health is knocked out.</p><button id="start">START FIGHT</button></div></div>
+ <div class="overlay" id="overlay"><div class="panel"><h2>MONSTER BOXING</h2><p>Step into the ring! Land punches, throw heavy hooks, and block the monster's attacks. First fighter to lose all health is knocked out.</p><div class="menu-btns"><button id="menuPlay">▶ PLAY NOW</button><button id="menuChars">CHARACTERS</button><button id="menuArenas">ARENAS</button><button id="menuSettings">SETTINGS</button></div><div class="menu-picks" id="menuPicks"></div></div></div>
 </div>
 <div class="status" id="status">READY TO FIGHT?</div>
 <div class="controls">
@@ -86,58 +101,89 @@ const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const $=id=>document.getElementById(id);
 let running=false,over=false,playerHP=100,enemyHP=100,playerAttack=0,enemyAttack=0,playerBlock=false,enemyBlock=false,shake=0,flash=0,round=1,last=0,aiTimer=1.1;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function reset(){running=false;over=false;playerHP=enemyHP=100;playerAttack=enemyAttack=0;playerBlock=enemyBlock=false;shake=flash=0;aiTimer=1.1;$('playerHp').style.width='100%';$('enemyHp').style.width='100%';$('roundLabel').textContent='ROUND 1';$('status').textContent='READY TO FIGHT?';$('overlay').classList.remove('hide');$('overlay').innerHTML='<div class="panel"><h2>MONSTER BOXING</h2><p>Step into the ring! Land punches, throw heavy hooks, and block the monster\'s attacks. First fighter to lose all health is knocked out.</p><button id="start">START FIGHT</button></div>';$('start').onclick=start;draw();}
+// ---- Menu system state (v1.1) ----
+const MONSTERS={
+ bruiser:{id:'bruiser',name:'BRUISER',color:'#2787a8',accent:'#54e8ff',tag:'HORNED HEAVYWEIGHT',desc:'A blue-cyan horned brawler. Big hooks, bigger heart.'},
+ fang:{id:'fang',name:'SHADOW FANG',color:'#713c63',accent:'#ff557e',tag:'PURPLE-PINK PHANTOM',desc:'A purple-pink phantom striker. Fast, sly, and sharp.'}
+};
+// ARENAS: 'neon' is the original arena, unchanged. 'midnight' and 'lava' are
+// new palette variants built from the existing canvas draw code (designs for
+// Solis to rename/correct later).
+const ARENAS={
+ neon:{id:'neon',name:'NEON ARENA',desc:'The original neon ring. Bright lights, loud crowd.',bg:['#1c2a48','#283553','#111827'],spot:'#b6d5ff0b',crowd:['#0a1020','#394967'],floor:'#b7c7d8',floor2:'#d9e5f0',ropes:['#ff5366','#e9edf5','#4bdcff','#e9edf5'],pads:['#e34b5b','#4bcdf0']},
+ midnight:{id:'midnight',name:'MIDNIGHT RING',desc:'A late-night ring under deep violet lights.',bg:['#0b1030','#1a1440','#05060f'],spot:'#9d8cff0d',crowd:['#070a18','#2c2a55'],floor:'#8f9bb0',floor2:'#c3cede',ropes:['#8b7bff','#e9edf5','#6ee7ff','#e9edf5'],pads:['#6d5bd0','#39c5d8']},
+ lava:{id:'lava',name:'LAVA PIT',desc:'A scorching pit ring with molten glow.',bg:['#3a0d08','#571a0c','#160404'],spot:'#ffb0660e',crowd:['#120505','#4a1f14'],floor:'#c9a58f',floor2:'#e8d3bd',ropes:['#ff7a2f','#f5e6d5','#ff3b30','#f5e6d5'],pads:['#ff5a1f','#ffb347']}
+};
+// Difficulty: NORMAL matches the original AI exactly (ai .75+rand*1.05,
+// block .24, damage 8/12). Easy is slower/gentler, Hard faster/harder.
+const DIFF={
+ easy:{label:'EASY',aiMin:1.15,aiVar:1.5,block:.32,dmg:[6,9]},
+ normal:{label:'NORMAL',aiMin:.75,aiVar:1.05,block:.24,dmg:[8,12]},
+ hard:{label:'HARD',aiMin:.5,aiVar:.7,block:.16,dmg:[10,15]}
+};
+const SAVE_KEY='monsterBoxingSave';
+let settings={difficulty:'normal',vibrate:true,fighter:'bruiser',arena:'neon'};
+try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(s){if(DIFF[s.difficulty])settings.difficulty=s.difficulty;if(typeof s.vibrate==='boolean')settings.vibrate=s.vibrate;if(MONSTERS[s.fighter])settings.fighter=s.fighter;if(ARENAS[s.arena])settings.arena=s.arena;}}catch(e){}
+function saveSettings(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(settings));}catch(e){}}
+function otherFighter(){return settings.fighter==='bruiser'?'fang':'bruiser';}
+function buzz(ms){try{if(settings.vibrate&&navigator.vibrate)navigator.vibrate(ms);}catch(e){}}
+function updateHudNames(){$('playerName').textContent='YOU · '+MONSTERS[settings.fighter].name;$('enemyName').textContent='CPU · '+MONSTERS[otherFighter()].name;}
+
+function reset(){running=false;over=false;playerHP=enemyHP=100;playerAttack=enemyAttack=0;playerBlock=enemyBlock=false;shake=flash=0;aiTimer=1.1;$('playerHp').style.width='100%';$('enemyHp').style.width='100%';$('roundLabel').textContent='ROUND 1';$('status').textContent='READY TO FIGHT?';updateHudNames();showMenu();draw();}
 function start(){if(over)reset();running=true;over=false;$('overlay').classList.add('hide');$('status').textContent='FIGHT!';last=performance.now();requestAnimationFrame(loop);}
-function attack(type){if(!running||over||playerAttack>0)return;playerAttack=type==='heavy'?0.55:0.28;const hitChance=enemyBlock?0.35:0.88;if(Math.random()<hitChance){let dmg=type==='heavy'?17:9;if(enemyBlock)dmg=Math.ceil(dmg*.35);enemyHP=clamp(enemyHP-dmg,0,100);$('status').textContent=type==='heavy'?'POWER HOOK!':'CLEAN JAB!';shake=type==='heavy'?12:6;flash=.12;updateHud();if(enemyHP<=0)finish(true);}else{$('status').textContent='YOUR PUNCH MISSED!';}}
+function attack(type){if(!running||over||playerAttack>0)return;playerAttack=type==='heavy'?0.55:0.28;const hitChance=enemyBlock?0.35:0.88;if(Math.random()<hitChance){let dmg=type==='heavy'?17:9;if(enemyBlock)dmg=Math.ceil(dmg*.35);enemyHP=clamp(enemyHP-dmg,0,100);$('status').textContent=type==='heavy'?'POWER HOOK!':'CLEAN JAB!';shake=type==='heavy'?12:6;flash=.12;buzz(type==='heavy'?35:20);updateHud();if(enemyHP<=0)finish(true);}else{$('status').textContent='YOUR PUNCH MISSED!';}}
 function block(on){playerBlock=on;if(on&&running)$('status').textContent='GUARD UP!';}
 function updateHud(){$('playerHp').style.width=playerHP+'%';$('enemyHp').style.width=enemyHP+'%';}
-function finish(win){running=false;over=true;$('status').textContent=win?'KNOCKOUT! YOU WIN!':'YOU GOT KNOCKED OUT!';$('overlay').classList.remove('hide');$('overlay').innerHTML='<div class="panel"><h2>'+(win?'MONSTER DOWN!':'KNOCKOUT!')+'</h2><p>'+(win?'You dominated the ring. The crowd goes wild!':'Shadow Fang takes the round. Train up and come back stronger.')+'</p><button id="again">FIGHT AGAIN</button></div>';$('again').onclick=()=>{reset();start();};}
+function finish(win){running=false;over=true;const en=MONSTERS[otherFighter()].name;$('status').textContent=win?'KNOCKOUT! YOU WIN!':'YOU GOT KNOCKED OUT!';$('overlay').classList.remove('hide');$('overlay').innerHTML='<div class="panel"><h2>'+(win?'MONSTER DOWN!':'KNOCKOUT!')+'</h2><p>'+(win?'You dominated the ring. The crowd goes wild!':en+' takes the round. Train up and come back stronger.')+'</p><div class="menu-btns"><button id="again">FIGHT AGAIN</button><button id="toMenu">MAIN MENU</button></div></div>';$('again').onclick=()=>{reset();start();};$('toMenu').onclick=()=>{reset();};}
 function rounded(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();}
-function drawMonster(x,y,scale,color,accent,kind,attackAmt,blocking){
- ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+function drawMonsterCtx(c,x,y,scale,color,accent,kind,attackAmt,blocking){
+ const r=(x,y,w,h,rad,col)=>{c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,h,rad);c.fill();};
+ c.save();c.translate(x,y);c.scale(scale,scale);
  // shadow
- ctx.fillStyle='#05091299';ctx.beginPath();ctx.ellipse(0,12,90,18,0,0,Math.PI*2);ctx.fill();
+ c.fillStyle='#05091299';c.beginPath();c.ellipse(0,12,90,18,0,0,Math.PI*2);c.fill();
  // legs and boots
- rounded(-48,-10,34,62,13,color);rounded(15,-10,34,62,13,color);
- rounded(-57,39,52,22,8,'#20283b');rounded(9,39,52,22,8,'#20283b');
+ r(-48,-10,34,62,13,color);r(15,-10,34,62,13,color);
+ r(-57,39,52,22,8,'#20283b');r(9,39,52,22,8,'#20283b');
  // torso
- rounded(-68,-135,136,145,34,color);
+ r(-68,-135,136,145,34,color);
  // chest plate
- rounded(-45,-111,90,75,22,accent);
+ r(-45,-111,90,75,22,accent);
  // arms
- ctx.save();ctx.translate(-62,-110);ctx.rotate(blocking?-.9:attackAmt?-.3:0.2);rounded(-18,-5,38,100,18,color);rounded(-25,70,54,48,19,accent);ctx.restore();
- ctx.save();ctx.translate(62,-110);ctx.rotate(attackAmt?-.95:(blocking?.8:-.2));rounded(-18,-5,38,100,18,color);rounded(-25,70,54,48,19,accent);ctx.restore();
+ c.save();c.translate(-62,-110);c.rotate(blocking?-.9:attackAmt?-.3:0.2);r(-18,-5,38,100,18,color);r(-25,70,54,48,19,accent);c.restore();
+ c.save();c.translate(62,-110);c.rotate(attackAmt?-.95:(blocking?.8:-.2));r(-18,-5,38,100,18,color);r(-25,70,54,48,19,accent);c.restore();
  // head
- ctx.fillStyle=color;ctx.beginPath();ctx.arc(0,-167,57,0,Math.PI*2);ctx.fill();
+ c.fillStyle=color;c.beginPath();c.arc(0,-167,57,0,Math.PI*2);c.fill();
  // horns
- ctx.fillStyle=accent;ctx.beginPath();ctx.moveTo(-42,-203);ctx.lineTo(-65,-250);ctx.lineTo(-20,-220);ctx.fill();ctx.beginPath();ctx.moveTo(42,-203);ctx.lineTo(65,-250);ctx.lineTo(20,-220);ctx.fill();
+ c.fillStyle=accent;c.beginPath();c.moveTo(-42,-203);c.lineTo(-65,-250);c.lineTo(-20,-220);c.fill();c.beginPath();c.moveTo(42,-203);c.lineTo(65,-250);c.lineTo(20,-220);c.fill();
  // eyes
- ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(-21,-174,12,8,0,0,Math.PI*2);ctx.ellipse(21,-174,12,8,0,0,Math.PI*2);ctx.fill();
- ctx.fillStyle=kind==='player'?'#29eaff':'#ff334f';ctx.beginPath();ctx.arc(-20,-174,5,0,Math.PI*2);ctx.arc(22,-174,5,0,Math.PI*2);ctx.fill();
+ c.fillStyle='#fff';c.beginPath();c.ellipse(-21,-174,12,8,0,0,Math.PI*2);c.ellipse(21,-174,12,8,0,0,Math.PI*2);c.fill();
+ c.fillStyle=kind==='player'?'#29eaff':'#ff334f';c.beginPath();c.arc(-20,-174,5,0,Math.PI*2);c.arc(22,-174,5,0,Math.PI*2);c.fill();
  // mouth
- ctx.strokeStyle='#24101b';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(-20,-143);ctx.quadraticCurveTo(0,-130,20,-143);ctx.stroke();
+ c.strokeStyle='#24101b';c.lineWidth=6;c.beginPath();c.moveTo(-20,-143);c.quadraticCurveTo(0,-130,20,-143);c.stroke();
  // gloves
- ctx.fillStyle=accent;ctx.beginPath();ctx.arc(-49,-31,24,0,Math.PI*2);ctx.arc(49,-31,24,0,Math.PI*2);ctx.fill();
- ctx.restore();
+ c.fillStyle=accent;c.beginPath();c.arc(-49,-31,24,0,Math.PI*2);c.arc(49,-31,24,0,Math.PI*2);c.fill();
+ c.restore();
 }
+function drawMonster(x,y,scale,color,accent,kind,attackAmt,blocking){drawMonsterCtx(ctx,x,y,scale,color,accent,kind,attackAmt,blocking);}
 function draw(){
+ const A=ARENAS[settings.arena],PM=MONSTERS[settings.fighter],EM=MONSTERS[otherFighter()];
  ctx.clearRect(0,0,960,500);
  let sx=shake?(Math.random()-.5)*shake:0;ctx.save();ctx.translate(sx,0);
  // arena backdrop
- let g=ctx.createLinearGradient(0,0,0,500);g.addColorStop(0,'#1c2a48');g.addColorStop(.62,'#283553');g.addColorStop(1,'#111827');ctx.fillStyle=g;ctx.fillRect(0,0,960,500);
+ let g=ctx.createLinearGradient(0,0,0,500);g.addColorStop(0,A.bg[0]);g.addColorStop(.62,A.bg[1]);g.addColorStop(1,A.bg[2]);ctx.fillStyle=g;ctx.fillRect(0,0,960,500);
  // spotlights
- for(let i=0;i<5;i++){ctx.fillStyle='#b6d5ff0b';ctx.beginPath();ctx.moveTo(90+i*195,0);ctx.lineTo(10+i*195,390);ctx.lineTo(180+i*195,390);ctx.fill();}
+ for(let i=0;i<5;i++){ctx.fillStyle=A.spot;ctx.beginPath();ctx.moveTo(90+i*195,0);ctx.lineTo(10+i*195,390);ctx.lineTo(180+i*195,390);ctx.fill();}
  // crowd silhouettes
- for(let i=0;i<80;i++){let x=i*13;ctx.fillStyle=i%3?'#0a1020':'#394967';ctx.beginPath();ctx.arc(x,285+(i%4)*7,7,0,Math.PI*2);ctx.fill();ctx.fillRect(x-8,293+(i%4)*7,16,28);}
+ for(let i=0;i<80;i++){let x=i*13;ctx.fillStyle=i%3?A.crowd[0]:A.crowd[1];ctx.beginPath();ctx.arc(x,285+(i%4)*7,7,0,Math.PI*2);ctx.fill();ctx.fillRect(x-8,293+(i%4)*7,16,28);}
  // ring floor
- ctx.fillStyle='#b7c7d8';ctx.fillRect(0,365,960,9);ctx.fillStyle='#d9e5f0';ctx.fillRect(0,374,960,126);
+ ctx.fillStyle=A.floor;ctx.fillRect(0,365,960,9);ctx.fillStyle=A.floor2;ctx.fillRect(0,374,960,126);
  ctx.strokeStyle='#8b9db5';ctx.lineWidth=5;ctx.strokeRect(55,310,850,105);
- for(let i=0;i<4;i++){ctx.strokeStyle=['#ff5366','#e9edf5','#4bdcff','#e9edf5'][i];ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(55,320+i*24);ctx.lineTo(905,320+i*24);ctx.stroke();}
+ for(let i=0;i<4;i++){ctx.strokeStyle=A.ropes[i];ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(55,320+i*24);ctx.lineTo(905,320+i*24);ctx.stroke();}
  // corner pads
- rounded(38,305,25,115,8,'#e34b5b');rounded(897,305,25,115,8,'#4bcdf0');
+ rounded(38,305,25,115,8,A.pads[0]);rounded(897,305,25,115,8,A.pads[1]);
  // fighters
- drawMonster(300,355,1.0,'#2787a8','#54e8ff','player',playerAttack,playerBlock);
- drawMonster(660,355,1.0,'#713c63','#ff557e','enemy',enemyAttack,enemyBlock);
+ drawMonster(300,355,1.0,PM.color,PM.accent,'player',playerAttack,playerBlock);
+ drawMonster(660,355,1.0,EM.color,EM.accent,'enemy',enemyAttack,enemyBlock);
  if(playerAttack>0){ctx.strokeStyle='#7df3ff';ctx.lineWidth=9;ctx.beginPath();ctx.arc(375,215,80,-.8,.5);ctx.stroke();}
  if(enemyAttack>0){ctx.strokeStyle='#ff6a85';ctx.lineWidth=9;ctx.beginPath();ctx.arc(585,215,80,2.5,4.2);ctx.stroke();}
  if(playerBlock){rounded(205,95,190,36,12,'#163c58');ctx.fillStyle='#c6f7ff';ctx.font='bold 18px Arial';ctx.fillText('GUARD',265,120);}
@@ -145,12 +191,31 @@ function draw(){
  ctx.restore();
 }
 function loop(t){if(!running)return;let dt=Math.min((t-last)/1000,.04);last=t;playerAttack=Math.max(0,playerAttack-dt);enemyAttack=Math.max(0,enemyAttack-dt);shake=Math.max(0,shake-dt*35);flash=Math.max(0,flash-dt);
- aiTimer-=dt;if(aiTimer<=0){aiTimer=.75+Math.random()*1.05;enemyBlock=Math.random()<.24;if(!enemyBlock){enemyAttack=.42;let dmg=enemyAttack? (Math.random()<.45?12:8):8;if(playerBlock)dmg=Math.ceil(dmg*.28);playerHP=clamp(playerHP-dmg,0,100);$('status').textContent=playerBlock?'BLOCKED!':'SHADOW FANG STRIKES!';updateHud();if(playerHP<=0){finish(false);return;}}}
+ aiTimer-=dt;if(aiTimer<=0){const D=DIFF[settings.difficulty];aiTimer=D.aiMin+Math.random()*D.aiVar;enemyBlock=Math.random()<D.block;if(!enemyBlock){enemyAttack=.42;let dmg=enemyAttack? (Math.random()<.45?D.dmg[1]:D.dmg[0]):D.dmg[0];if(playerBlock)dmg=Math.ceil(dmg*.28);playerHP=clamp(playerHP-dmg,0,100);$('status').textContent=playerBlock?'BLOCKED!':MONSTERS[otherFighter()].name+' STRIKES!';buzz(45);updateHud();if(playerHP<=0){finish(false);return;}}}
  draw();requestAnimationFrame(loop);}
-$('start').onclick=start;$('restartTop').onclick=()=>{reset();};$('jab').onpointerdown=()=>attack('jab');$('heavy').onpointerdown=()=>attack('heavy');$('block').onpointerdown=()=>block(true);$('block').onpointerup=()=>block(false);$('block').onpointerleave=()=>block(false);
+bindMenu();updateHudNames();if($('menuPicks'))$('menuPicks').textContent=menuPicksText();$('restartTop').onclick=()=>{reset();};$('jab').onpointerdown=()=>attack('jab');$('heavy').onpointerdown=()=>attack('heavy');$('block').onpointerdown=()=>block(true);$('block').onpointerup=()=>block(false);$('block').onpointerleave=()=>block(false);
 window.addEventListener('keydown',e=>{if(e.repeat)return;if(e.key.toLowerCase()==='j')attack('jab');if(e.key.toLowerCase()==='k')attack('heavy');if(e.code==='Space'){e.preventDefault();block(true);}if(e.key.toLowerCase()==='r'){reset();start();}});
 window.addEventListener('keyup',e=>{if(e.code==='Space')block(false);});
 window.addEventListener('blur',()=>block(false));
+
+// ---- Menu screens (v1.1) ----
+function menuPicksText(){return 'FIGHTER: '+MONSTERS[settings.fighter].name+' · ARENA: '+ARENAS[settings.arena].name+' · '+DIFF[settings.difficulty].label;}
+function menuHTML(){return '<div class="panel"><h2>MONSTER BOXING</h2><p>Step into the ring! Land punches, throw heavy hooks, and block the monster\'s attacks. First fighter to lose all health is knocked out.</p><div class="menu-btns"><button id="menuPlay">▶ PLAY NOW</button><button id="menuChars">CHARACTERS</button><button id="menuArenas">ARENAS</button><button id="menuSettings">SETTINGS</button></div><div class="menu-picks" id="menuPicks">'+menuPicksText()+'</div></div>';}
+function bindMenu(){$('menuPlay').onclick=()=>{start();};$('menuChars').onclick=showChars;$('menuArenas').onclick=showArenas;$('menuSettings').onclick=showSettings;}
+function showMenu(){$('overlay').classList.remove('hide');$('overlay').innerHTML=menuHTML();bindMenu();}
+function showChars(){$('overlay').innerHTML='<div class="panel"><h2>CHOOSE YOUR MONSTER</h2><p>Pick your fighter. The CPU takes the other monster.</p><div class="pick-grid">'+Object.values(MONSTERS).map(m=>'<div class="pick-card'+(settings.fighter===m.id?' sel':'')+'" data-fighter="'+m.id+'"><canvas class="preview" data-monster="'+m.id+'" width="200" height="240"></canvas><div class="ptag">'+m.tag+'</div><div class="pname">'+m.name+'</div><div class="pline">'+m.desc+'</div></div>').join('')+'</div><button class="back-btn" id="charsBack">← BACK</button></div>';
+ document.querySelectorAll('#overlay .pick-card').forEach(el=>{el.onclick=()=>{settings.fighter=el.dataset.fighter;saveSettings();updateHudNames();showChars();};});
+ document.querySelectorAll('#overlay canvas.preview').forEach(cv=>{const m=MONSTERS[cv.dataset.monster];const c=cv.getContext('2d');c.fillStyle='#0d1626';c.fillRect(0,0,200,240);drawMonsterCtx(c,100,205,.55,m.color,m.accent,'player',0,false);});
+ $('charsBack').onclick=showMenu;}
+function drawSwatch(cv,a){const c=cv.getContext('2d');const g=c.createLinearGradient(0,0,0,54);g.addColorStop(0,a.bg[0]);g.addColorStop(.6,a.bg[1]);g.addColorStop(1,a.bg[2]);c.fillStyle=g;c.fillRect(0,0,200,54);c.fillStyle=a.floor;c.fillRect(0,40,200,14);c.strokeStyle=a.ropes[0];c.lineWidth=3;c.beginPath();c.moveTo(0,20);c.lineTo(200,20);c.stroke();c.strokeStyle=a.ropes[2];c.beginPath();c.moveTo(0,30);c.lineTo(200,30);c.stroke();}
+function showArenas(){$('overlay').innerHTML='<div class="panel"><h2>CHOOSE YOUR ARENA</h2><p>Pick where the fight happens.</p><div class="pick-grid">'+Object.values(ARENAS).map(a=>'<div class="pick-card'+(settings.arena===a.id?' sel':'')+'" data-arena="'+a.id+'"><canvas class="swatch" data-arena="'+a.id+'" width="200" height="54"></canvas><div class="pname">'+a.name+'</div><div class="pline">'+a.desc+'</div></div>').join('')+'</div><button class="back-btn" id="arenasBack">← BACK</button></div>';
+ document.querySelectorAll('#overlay .pick-card').forEach(el=>{el.onclick=()=>{settings.arena=el.dataset.arena;saveSettings();showArenas();};});
+ document.querySelectorAll('#overlay canvas.swatch').forEach(cv=>{drawSwatch(cv,ARENAS[cv.dataset.arena]);});
+ $('arenasBack').onclick=showMenu;}
+function showSettings(){$('overlay').innerHTML='<div class="panel"><h2>SETTINGS</h2><div class="set-label">DIFFICULTY</div><div class="opt-row">'+Object.keys(DIFF).map(k=>'<button data-diff="'+k+'" class="'+(settings.difficulty===k?'sel':'')+'">'+DIFF[k].label+'</button>').join('')+'</div><div class="set-label">VIBRATION</div><div class="opt-row"><button id="vibBtn" class="'+(settings.vibrate?'sel':'')+'">'+(settings.vibrate?'VIBRATION: ON':'VIBRATION: OFF')+'</button></div><p>Easy: slower, gentler CPU. Hard: faster, more aggressive CPU. Vibration buzzes your phone on hits.</p><button class="back-btn" id="setBack">← BACK</button></div>';
+ document.querySelectorAll('#overlay [data-diff]').forEach(b=>{b.onclick=()=>{settings.difficulty=b.dataset.diff;saveSettings();showSettings();};});
+ $('vibBtn').onclick=()=>{settings.vibrate=!settings.vibrate;saveSettings();showSettings();};
+ $('setBack').onclick=showMenu;}
 /* v3.7 LOADING SCREEN — splash shows on first paint (it is the first element in
    <body>), then fades out shortly after boot. Brief intro only: hide at ~1.5 s,
    0.6 s fade, never blocks the menu or a fight. Tap/click/key skips it at once;
