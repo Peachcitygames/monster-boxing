@@ -49,13 +49,13 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
 .controls{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin:12px 0}
 .controls button{min-width:90px}
 /* v1.16 GAMEPAD — ABCD face buttons in a diamond, right side of the fight screen */
-.controls.gamepad{position:relative;display:block;width:196px;height:196px;margin:12px 0 12px auto;user-select:none;-webkit-user-select:none}
-.controls.gamepad .face-btn{position:absolute;width:64px;height:64px;min-width:0;padding:0;border-radius:50%;font-size:26px;font-weight:900;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none}
+.controls.gamepad{position:relative;display:block;width:156px;height:156px;margin:12px 12px 12px auto;user-select:none;-webkit-user-select:none}
+.controls.gamepad .face-btn{position:absolute;width:72px;height:72px;min-width:0;padding:0;border-radius:50%;font-size:26px;font-weight:900;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none}
 .controls.gamepad .face-btn small{font-size:8px;letter-spacing:1px;margin-top:3px;font-weight:800}
-.controls.gamepad .face-a{left:66px;bottom:0}
-.controls.gamepad .face-b{right:0;top:66px}
-.controls.gamepad .face-c{left:66px;top:0}
-.controls.gamepad .face-d{left:0;top:66px}
+.controls.gamepad .face-a{right:0;bottom:0;background:#ff5a5a;box-shadow:0 4px 0 #9a2a2a}
+.controls.gamepad .face-b{left:0;bottom:0;background:#ffd45a;box-shadow:0 4px 0 #a57a10}
+.controls.gamepad .face-c{right:0;top:0}
+.controls.gamepad .face-d{left:0;top:0}
 .controls .secondary{background:#5bd9ff;box-shadow:0 4px 0 #187c9a}
 .controls .guard{background:#b9a4ff;box-shadow:0 4px 0 #59439a}
 /* v1.3 SPECIAL METER + MOVE CLIPS */
@@ -183,9 +183,9 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
 .banner.hide{display:none}
 /* v1.5 JOYSTICK + SOUND TOGGLE + BIG CGI SELECT */
 /* v1.16 GAMEPAD — D-pad replaces the joystick (same 112px footprint, bottom-left of the arena) */
-#stick{position:absolute;left:12px;bottom:12px;width:112px;height:112px;z-index:4;display:none;touch-action:none;user-select:none;-webkit-user-select:none}
+#stick{position:absolute;left:12px;bottom:12px;width:128px;height:128px;border-radius:50%;border:3px solid #52617b;background:radial-gradient(circle at 50% 50%,#2a3a5c 0 34%,#141e33 36% 100%);box-shadow:inset 0 0 24px #0009;z-index:4;display:none;touch-action:none;user-select:none;-webkit-user-select:none}
 #stick.on{display:block}
-.dpad-arm{position:absolute;background:#1b2740;border:2px solid #52617b;color:#c6d4ea;font-weight:900;font-size:15px;padding:0;display:flex;align-items:center;justify-content:center;touch-action:none;box-shadow:none}
+.dpad-arm{position:absolute;background:transparent;border:none;color:#c6d4ea;font-weight:900;font-size:15px;padding:0;display:flex;align-items:center;justify-content:center;touch-action:none;box-shadow:none}
 .dpad-arm:active,.dpad-arm.pressed{background:#3a4d75;color:#fff}
 .dpad-up{left:38px;top:0;width:36px;height:40px;border-radius:8px 8px 0 0}
 .dpad-down{left:38px;bottom:0;width:36px;height:40px;border-radius:0 0 8px 8px}
@@ -870,7 +870,7 @@ window.addEventListener('orientationchange',()=>{setTimeout(layoutSprites,300);}
 
 // ---- Menu screens (v1.1) ----
 function menuPicksText(){return 'FIGHTER: '+MONSTERS[settings.fighter].name+' · ARENA: '+ARENAS[settings.arena].name+' · '+DIFF[settings.difficulty].label;}
-function menuHTML(){const pf=settings.fighter,ef=otherFighter();return '<div class="menu-wrap"><div class="showcase"><div class="showcase-fighter"><img src="'+FIGHTER_MEDIA[pf].still+'" alt="'+MONSTERS[pf].name+'"><div class="showcase-name">'+MONSTERS[pf].name+'</div><div class="showcase-tag">'+MONSTERS[pf].tag+'</div></div><div class="showcase-vs">VS</div><div class="showcase-fighter"><img src="'+FIGHTER_MEDIA[ef].still+'" alt="'+MONSTERS[ef].name+'"><div class="showcase-name">'+MONSTERS[ef].name+'</div><div class="showcase-tag">'+MONSTERS[ef].tag+'</div></div></div><div class="panel menu-panel"><h2>MONSTER BOXING</h2><div class="menu-btns"><button id="menuPlay">▶ PLAY NOW</button><button id="menuChars">CHARACTERS</button><button id="menuArenas">ARENAS</button><button id="menuSettings">SETTINGS</button></div><p class="menu-intro">Step into the ring! Land punches, throw heavy hooks, and block the monster\'s attacks. 3 rounds of 60 seconds. Win the most rounds — or knock your rival out cold.</p><div class="menu-picks" id="menuPicks">'+menuPicksText()+'</div><div class="menu-ver">MONSTER BOXING v1.17</div></div></div>';}
+function menuHTML(){const pf=settings.fighter,ef=otherFighter();return '<div class="menu-wrap"><div class="showcase"><div class="showcase-fighter"><img src="'+FIGHTER_MEDIA[pf].still+'" alt="'+MONSTERS[pf].name+'"><div class="showcase-name">'+MONSTERS[pf].name+'</div><div class="showcase-tag">'+MONSTERS[pf].tag+'</div></div><div class="showcase-vs">VS</div><div class="showcase-fighter"><img src="'+FIGHTER_MEDIA[ef].still+'" alt="'+MONSTERS[ef].name+'"><div class="showcase-name">'+MONSTERS[ef].name+'</div><div class="showcase-tag">'+MONSTERS[ef].tag+'</div></div></div><div class="panel menu-panel"><h2>MONSTER BOXING</h2><div class="menu-btns"><button id="menuPlay">▶ PLAY NOW</button><button id="menuChars">CHARACTERS</button><button id="menuArenas">ARENAS</button><button id="menuSettings">SETTINGS</button></div><p class="menu-intro">Step into the ring! Land punches, throw heavy hooks, and block the monster\'s attacks. 3 rounds of 60 seconds. Win the most rounds — or knock your rival out cold.</p><div class="menu-picks" id="menuPicks">'+menuPicksText()+'</div><div class="menu-ver">MONSTER BOXING v1.18</div></div></div>';}
 function bindMenu(){$('menuPlay').onclick=()=>{start();};$('menuChars').onclick=showChars;$('menuArenas').onclick=showArenas;$('menuSettings').onclick=showSettings;}
 function showMenu(){$('arena').classList.add('menu-mode');$('overlay').classList.remove('hide');$('overlay').innerHTML=menuHTML();bindMenu();}
 function showChars(){const card=m=>'<div class="pick-card'+(settings.fighter===m.id?' sel':'')+'" data-fighter="'+m.id+'"><img class="preview-img" data-monster="'+m.id+'" src="'+FIGHTER_MEDIA[m.id].still+'" alt="'+m.name+'"><div class="ptag">'+m.tag+'</div><div class="pname">'+m.name+'</div><div class="pline">'+m.desc+'</div></div>';const groups=ROSTER_SETS.map(s=>'<div class="set-label">'+s.label+'</div><div class="pick-grid">'+s.fighters.map(id=>card(MONSTERS[id])).join('')+'</div>').join('');$('overlay').innerHTML='<div class="panel wide"><h2>CHOOSE YOUR MONSTER</h2><p>Pick your fighter. The CPU takes a different monster.</p>'+groups+'<button class="back-btn" id="charsBack">← BACK</button></div>';
